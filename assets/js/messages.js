@@ -100,7 +100,7 @@ async function openViewOnceMessage(messageId){
   const {data:path,error}=await db.rpc('studentlink_consume_view_once',{p_message_id:messageId});
   if(error)throw error;
   if(!path){toast('This view-once photo has already been opened or is unavailable.');return;}
-  const {data,error:signedError}=await db.storage.from('message-files').createSignedUrl(path,60);
+  const {data,error:signedError}=await db.storage.from('message-files').createSignedUrl(path,10);
   if(signedError)throw signedError;
   if(conversationId&&S.chat===conversationId)await openConversation(conversationId);
   showViewOnceImagePreview(data.signedUrl);

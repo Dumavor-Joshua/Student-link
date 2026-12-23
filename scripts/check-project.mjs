@@ -28,6 +28,7 @@ const statusMediaMigration = read('supabase/migrations/20261118_harden_status_me
 const statusJs = read('assets/js/status.js');
 const statusCleanupFunction = read('supabase/functions/cleanup-expired-statuses/index.ts');
 const statusCleanupMigration = read('supabase/migrations/20261118_schedule_expired_status_cleanup.sql');
+const viewOnceStorageMigration = read('supabase/migrations/20261223_harden_view_once_storage_read.sql');
 const supabaseConfig = read('supabase/config.toml');
 const manifest = JSON.parse(read('manifest.json'));
 assert.ok(html.includes('href="./manifest.json?v=studentlink-install-62"') && manifest.start_url.includes('source=pwa'), 'PWA entry point must use the refreshed manifest and a stable install start URL');
@@ -244,7 +245,8 @@ assert.ok(js.includes('messageBodyHTML(displayBody)'), 'Message text must be ren
 assert.ok(js.includes('id="attach-file"') && js.includes("message-files').upload"), 'Message composer must upload attachments to private Supabase Storage');
 assert.ok(js.includes('file.size>=5*1024*1024'), 'Message attachments must be strictly smaller than 5 MB');
 assert.ok(js.includes('attachment_path,attachment_name,attachment_mime_type,attachment_size'), 'Messages must load attachment metadata');
-assert.ok(js.includes('createSignedUrls(regularPaths,3600)') && js.includes("createSignedUrl(path,60)"), 'Regular message files must use batched expiring URLs while view-once files use short-lived URLs only after consumption');
+assert.ok(js.includes('createSignedUrls(regularPaths,3600)') && js.includes("createSignedUrl(path,10)"), 'Regular message files must use batched expiring URLs while view-once files use short-lived URLs only after consumption');
+assert.ok(viewOnceStorageMigration.includes('message_view_once_opens') && viewOnceStorageMigration.includes("m.body NOT LIKE '[[view-once]] %'") && viewOnceStorageMigration.includes('o.opened_by=(SELECT auth.uid())'), 'View-once storage reads must require a recipient consumption record');
 assert.ok(schema.includes('attachment_size bigint') && schema.includes("VALUES('message-files','message-files',false"), 'Fresh schema must include private message attachment storage');
 assert.ok(css.includes('.messages-back-feed') && css.includes('.message-attachment'), 'Back and attachment controls must have responsive styles');
 assert.ok(html.includes('studentlink-refactor-80') && sw.includes('studentlink-refactor-80') && sw.includes('studentlink-shell-v97'), 'Updated messaging assets must bypass stale caches');
